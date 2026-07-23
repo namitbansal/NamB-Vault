@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#1f6b4a" />
+  <title>NamB Vault</title>
+  <style>
+    html, body { height: 100%; margin: 0; font-family: system-ui, sans-serif; background: #f6f5f2; color: #1c1b19; }
+    main { min-height: 100%; display: grid; place-items: center; padding: 24px; text-align: center; }
+    a.btn { display: inline-block; margin-top: 12px; padding: 12px 20px; border-radius: 12px; background: #1f6b4a; color: #fff; text-decoration: none; font-weight: 600; }
+    p { color: #5c5a55; max-width: 32ch; margin: 8px auto 0; line-height: 1.4; }
+    .note { font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <strong>NamB Vault</strong>
+      <p id="msg">Connecting…</p>
+      <p class="note" id="hint" hidden>
+        No network. On iPhone, open the <b>NamB Vault</b> icon on your Home Screen —
+        your vault stays on this phone (offline).
+      </p>
+      <a class="btn" id="go" href="#">Open app</a>
+    </div>
+  </main>
+  <script>
+    /* Your hosted app URL (GitHub Pages). Set this once. */
+    const APP_URL = 'https://namitbansal.github.io/NamB-Vault/';
+
+    const go = document.getElementById('go');
+    const msg = document.getElementById('msg');
+    const hint = document.getElementById('hint');
+    go.href = APP_URL;
+
+    if (navigator.onLine) {
+      msg.textContent = 'Opening your Digital Memory…';
+      location.replace(APP_URL);
+    } else {
+      msg.textContent = 'You are offline.';
+      hint.hidden = false;
+      go.textContent = 'Try open app';
+    }
+  </script>
+</body>
+</html>

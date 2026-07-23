@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f6b4a" />
+  <meta name="color-scheme" content="light dark" />
+  <title>NamB Vault — Your Digital Memory</title>
+  <style>
+    :root,[data-theme=light]{--bg:#f6f5f2;--bg-elevated:#fff;--bg-muted:#eceae4;--bg-hero:radial-gradient(120% 80% at 10% 0%,#e8f0ea 0%,transparent 45%),radial-gradient(90% 70% at 100% 10%,#e7eef6 0%,transparent 40%),linear-gradient(180deg,#f8f7f4,#f1f0eb);--text:#1c1b19;--text-secondary:#5c5a55;--text-muted:#8a877f;--border:rgba(28,27,25,.1);--accent:#1f6b4a;--accent-hover:#18563b;--accent-soft:rgba(31,107,74,.12);--danger:#b42318;--danger-soft:rgba(180,35,24,.1);--warning:#b54708;--shadow:0 1px 2px rgba(28,27,25,.04),0 12px 32px rgba(28,27,25,.06);--radius:12px;--font:Segoe UI,system-ui,-apple-system,sans-serif;--mono:ui-monospace,Consolas,monospace;--sidebar:260px;--t:.2s ease}
+    [data-theme=dark]{--bg:#121311;--bg-elevated:#1a1b18;--bg-muted:#232420;--bg-hero:radial-gradient(120% 80% at 10% 0%,rgba(46,120,86,.22) 0%,transparent 45%),linear-gradient(180deg,#141513,#10110f);--text:#f2f0ea;--text-secondary:#b8b5ac;--text-muted:#7e7b73;--border:rgba(242,240,234,.1);--accent:#5dba8d;--accent-hover:#76c9a0;--accent-soft:rgba(93,186,141,.14);--danger:#f97066;--danger-soft:rgba(249,112,102,.12);--warning:#fdb022;--shadow:0 16px 40px rgba(0,0,0,.35)}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:var(--font);background:var(--bg);color:var(--text)}
+    button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    #app{min-height:100vh}
+    .auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg-hero)}
+    .panel{width:min(440px,100%);padding:36px 28px;border-radius:16px;background:color-mix(in srgb,var(--bg-elevated) 92%,transparent);border:1px solid var(--border);box-shadow:var(--shadow)}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:700;font-size:1.25rem}
+    .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:1.2rem}
+    h1{margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.1rem);letter-spacing:-.03em;line-height:1.15}
+    .muted{color:var(--text-secondary);margin:0 0 6px}.small{color:var(--text-muted);font-size:.92rem;margin:0 0 24px}
+    .trust{margin-top:18px;text-align:center;font-size:.8rem;color:var(--text-muted)}
+    .err{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--danger-soft);color:var(--danger);font-size:.9rem}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid transparent;border-radius:var(--radius);background:var(--bg-muted);transition:background var(--t)}
+    .btn:hover{filter:brightness(.97)}.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent-hover)}
+    [data-theme=dark] .btn-primary{color:#0d1611}.btn-ghost{background:transparent;border-color:var(--border)}.btn-danger{background:var(--danger-soft);color:var(--danger)}.btn-icon{width:40px;padding:0}
+    .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:.85rem;color:var(--text-secondary);font-weight:500}
+    .field input,.field textarea,.field select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-elevated)}
+    .field textarea{min-height:90px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wrap}.grow{flex:1}
+    .strength{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}.strength span{height:4px;border-radius:2px;background:var(--bg-muted)}
+    .strength[data-score="1"] span:nth-child(-n+1){background:var(--danger)}.strength[data-score="2"] span:nth-child(-n+2){background:var(--warning)}
+    .strength[data-score="3"] span:nth-child(-n+3){background:#ca8a04}.strength[data-score="4"] span:nth-child(-n+4){background:var(--accent)}
+    .shell{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh}
+    .sidebar{border-right:1px solid var(--border);background:var(--bg-elevated);padding:14px 10px;display:flex;flex-direction:column;gap:6px}
+    .nav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--text-secondary);padding:10px 12px;border-radius:8px;text-align:left}
+    .nav:hover,.nav.active{background:var(--accent-soft);color:var(--accent)}
+    .nav-label{margin:10px 12px 4px;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
+    .main{display:flex;flex-direction:column;min-width:0}.top{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg-elevated) 85%,transparent);position:sticky;top:0;backdrop-filter:blur(8px)}
+    .search{flex:1;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-elevated)}
+    .search input{border:0;outline:0;background:transparent;width:100%;min-height:40px}
+    .content{display:grid;grid-template-columns:minmax(260px,380px) 1fr;flex:1}
+    .list{overflow:auto;border-right:1px solid var(--border)}.detail{overflow:auto;padding:20px}
+    .item{display:flex;gap:12px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--border);background:transparent;text-align:left}
+    .item:hover,.item.active{background:var(--accent-soft)}
+    .item-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--bg-muted)}
+    .item-title{font-weight:600}.item-meta{font-size:.82rem;color:var(--text-muted)}
+    .empty{padding:40px 20px;text-align:center;color:var(--text-secondary)}
+    .chip{display:inline-flex;padding:4px 10px;border-radius:999px;background:var(--bg-muted);font-size:.8rem;color:var(--text-secondary)}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--bg-elevated);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+    .toast-root{position:fixed;right:16px;bottom:16px;z-index:100;display:flex;flex-direction:column;gap:8px}
+    .toast{padding:12px 14px;border-radius:12px;background:var(--bg-elevated);border:1px solid var(--border);box-shadow:var(--shadow);max-width:320px}
+    .foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+    .menu-btn{display:none}
+    @media(max-width:900px){
+      .shell{grid-template-columns:1fr}
+      .sidebar{position:fixed;inset:0 auto 0 0;width:min(280px,86vw);z-index:40;transform:translateX(-105%);transition:transform var(--t);box-shadow:var(--shadow)}
+      .sidebar.open{transform:translateX(0)}.menu-btn{display:inline-flex}
+      .content{grid-template-columns:1fr}.detail{display:none}
+      .content.show-detail .list{display:none}.content.show-detail .detail{display:block}
+      .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30}
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div class="toast-root" id="toasts" aria-live="polite"></div>
+  <script>
+(function () {
+  'use strict';
+
+  const APP = 'NamB Vault';
+  const DB_NAME = 'namb-vault-standalone';
+  const ITERATIONS = 600000;
+  const COPY = {
+    brand: APP,
+    headline: 'Your Digital Memory',
+    tagline: 'Save it. Forget it.',
+    support: 'Everything you need is just a click away.',
+    trust: 'Your Data. Your Drive. Your Control.',
+    unlockFailed: "We couldn't unlock your Digital Memory. Please check your Master Password and try again.",
+  };
+
+  const TYPES = [
+    { id: 'password', label: 'Password', icon: '🔑', fields: [
+      { name: 'username', label: 'Username', type: 'text' },
+      { name: 'password', label: 'Password', type: 'password' },
+      { name: 'url', label: 'Website', type: 'url' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
+    ]},
+    { id: 'secureNote', label: 'Secure Note', icon: '📝', fields: [
+      { name: 'body', label: 'Note', type: 'textarea' },
+    ]},
+    { id: 'creditCard', label: 'Card', icon: '💳', fields: [
+      { name: 'cardholder', label: 'Cardholder', type: 'text' },
+      { name: 'number', label: 'Number', type: 'password' },
+      { name: 'expiry', label: 'Expiry', type: 'text' },
+      { name: 'cvv', label: 'CVV', type: 'password' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
+    ]},
+    { id: 'bankAccount', label: 'Bank', icon: '🏦', fields: [
+      { name: 'bankName', label: 'Bank', type: 'text' },
+      { name: 'accountNumber', label: 'Account number', type: 'password' },
+      { name: 'iban', label: 'IBAN', type: 'text' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
+    ]},
+    { id: 'identity', label: 'Identity', icon: '🪪', fields: [
+      { name: 'fullName', label: 'Full name', type: 'text' },
+      { name: 'email', label: 'Email', type: 'email' },
+      { name: 'phone', label: 'Phone', type: 'text' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
+    ]},
+    { id: 'apiKey', label: 'API Key', icon: '🧩', fields: [
+      { name: 'service', label: 'Service', type: 'text' },
+      { name: 'key', label: 'API key', type: 'password' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
+    ]},
+    { id: 'wifi', label: 'Wi‑Fi', icon: '📶', fields: [
+      { name: 'ssid', label: 'SSID', type: 'text' },
+      { name: 'password', label: 'Password', type: 'password' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
+    ]},
+    { id: 'sshKey', label: 'SSH Key', icon: '💻', fields: [
+      { name: 'privateKey', label: 'Private key', type: 'textarea' },
+      { name: 'passphrase', label: 'Passphrase', type: 'password' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
+    ]},
+    { id: 'recoveryCodes', label: 'Recovery Codes', icon: '🛡️', fields: [
+      { name: 'service', label: 'Service', type: 'text' },
+      { name: 'codes', label: 'Codes', type: 'textarea' },
+    ]},
+    { id: 'custom', label: 'Custom', icon: '✨', fields: [
+      { name: 'value', label: 'Value', type: 'textarea' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
+    ]},
+  ];
+  const typeById = Object.fromEntries(TYPES.map((t) => [t.id, t]));
+
+  const session = { unlocked: false, key: null, vault: null, envelope: null, lastActivity: Date.now() };
+  let settings = { theme: 'system', autoLockMinutes: 5, clipboardClearSeconds: 30 };
+  let query = { q: '', favoritesOnly: false, type: '', collectionId: '' };
+  let selectedId = null;
+  let showDetail = false;
+  let sidebarOpen = false;
+  let view = 'dashboard';
+  let clipTimer = null;
+
+  const app = document.getElementById('app');
+  const toasts = document.getElementById('toasts');
+
+  function toast(msg) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    toasts.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function nowIso() { return new Date().toISOString(); }
+  function id(prefix) {
+    const b = crypto.getRandomValues(new Uint8Array(8));
+    return prefix + '_' + [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  function b64(bytes) {
+    let s = '';
+    const a = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function fromB64(s) {
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function deriveKey(password, saltBytes, iterations) {
+    const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+      material,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt'],
+    );
+  }
+
+  async function seal(password, vaultObj) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await deriveKey(password, salt, ITERATIONS);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(vaultObj)));
+    return {
+      envelope: {
+        version: 1,
+        kdf: { algo: 'PBKDF2', hash: 'SHA-256', iterations: ITERATIONS, salt: b64(salt) },
+        cipher: { algo: 'AES-GCM', iv: b64(iv), ciphertext: b64(cipher) },
+      },
+      key,
+    };
+  }
+
+  async function open(password, envelope) {
+    const key = await deriveKey(password, fromB64(envelope.kdf.salt), envelope.kdf.iterations || ITERATIONS);
+    try {
+      const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: fromB64(envelope.cipher.iv) },
+        key,
+        fromB64(envelope.cipher.ciphertext),
+      );
+      return { vault: JSON.parse(new TextDecoder().decode(plain)), key };
+    } catch {
+      throw new Error('UNLOCK_FAILED');
+    }
+  }
+
+  async function reseal(key, envelope, vaultObj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(vaultObj)));
+    return {
+      ...envelope,
+      cipher: { algo: 'AES-GCM', iv: b64(iv), ciphertext: b64(cipher) },
+    };
+  }
+
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('kv', { keyPath: 'key' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function kvGet(key) {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('kv', 'readonly');
+      const r = tx.objectStore('kv').get(key);
+      r.onsuccess = () => resolve(r.result && r.result.value);
+      r.onerror = () => reject(r.error);
+    });
+  }
+
+  async function kvSet(key, value) {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put({ key, value });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function loadSettings() {
+    settings = Object.assign(settings, (await kvGet('settings')) || {});
+    return settings;
+  }
+
+  async function saveSettings(partial) {
+    settings = Object.assign({}, settings, partial);
+    await kvSet('settings', settings);
+    applyTheme();
+  }
+
+  function resolveTheme() {
+    if (settings.theme === 'light' || settings.theme === 'dark') return settings.theme;
+    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function applyTheme() {
+    document.documentElement.dataset.theme = resolveTheme();
+  }
+
+  function defaultVault() {
+    const ts = nowIso();
+    return {
+      meta: { name: APP, createdAt: ts, updatedAt: ts, revision: 1 },
+      collections: [
+        { id: 'col_personal', name: 'Personal', createdAt: ts },
+        { id: 'col_work', name: 'Work', createdAt: ts },
+        { id: 'col_finance', name: 'Finance', createdAt: ts },
+      ],
+      items: [],
+      tags: [],
+    };
+  }
+
+  async function hasVault() { return Boolean(await kvGet('vaultEnvelope')); }
+
+  async function createVault(password) {
+    const vault = defaultVault();
+    const { envelope, key } = await seal(password, vault);
+    await kvSet('vaultEnvelope', envelope);
+    await saveSettings({ installedAt: nowIso() });
+    session.unlocked = true; session.key = key; session.vault = vault; session.envelope = envelope;
+  }
+
+  async function unlockVault(password) {
+    const envelope = await kvGet('vaultEnvelope');
+    if (!envelope) throw new Error('NO_VAULT');
+    const { vault, key } = await open(password, envelope);
+    session.unlocked = true; session.key = key; session.vault = vault; session.envelope = envelope;
+    session.lastActivity = Date.now();
+  }
+
+  function lockVault() {
+    session.unlocked = false; session.key = null; session.vault = null; session.envelope = null;
+    selectedId = null; showDetail = false;
+  }
+
+  async function persist() {
+    session.vault.meta.updatedAt = nowIso();
+    session.vault.meta.revision = (session.vault.meta.revision || 0) + 1;
+    session.envelope = await reseal(session.key, session.envelope, session.vault);
+    await kvSet('vaultEnvelope', session.envelope);
+    session.lastActivity = Date.now();
+  }
+
+  function scorePassword(p) {
+    if (!p) return 0;
+    let s = 0;
+    if (p.length >= 8) s++; if (p.length >= 12) s++;
+    if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++;
+    if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
+    return Math.min(4, s);
+  }
+
+  function genPassword(len) {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_=+';
+    const bytes = crypto.getRandomValues(new Uint8Array(len || 20));
+    return [...bytes].map((b) => chars[b % chars.length]).join('');
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Copied — will clear from clipboard soon');
+      if (clipTimer) clearTimeout(clipTimer);
+      const sec = settings.clipboardClearSeconds || 0;
+      if (sec > 0) {
+        clipTimer = setTimeout(async () => {
+          try {
+            const cur = await navigator.clipboard.readText();
+            if (cur === text) await navigator.clipboard.writeText('');
+          } catch (_) {}
+        }, sec * 1000);
+      }
+    } catch {
+      toast('Clipboard not available');
+    }
+  }
+
+  function filteredItems() {
+    const items = session.vault.items || [];
+    const q = (query.q || '').toLowerCase().trim();
+    return items.filter((it) => {
+      if (query.favoritesOnly && !it.favorite) return false;
+      if (query.type && it.type !== query.type) return false;
+      if (query.collectionId && !(it.collectionIds || []).includes(query.collectionId)) return false;
+      if (!q) return true;
+      const hay = [it.title, it.description, it.type, ...(it.tags || []), ...Object.values(it.fields || {})].join(' ').toLowerCase();
+      return hay.includes(q);
+    }).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  }
+
+  // ---------- UI ----------
+  function renderWelcome(exists) {
+    app.innerHTML = `
+      <section class="auth"><div class="panel">
+        <div class="brand"><div class="logo">*</div>${esc(COPY.brand)}</div>
+        <h1>${esc(COPY.headline)}</h1>
+        <p class="muted">${esc(COPY.tagline)}</p>
+        <p class="small">${esc(COPY.support)}</p>
+        <div class="row" style="flex-direction:column">
+          ${exists
+            ? `<button class="btn btn-primary" data-go="unlock">Unlock Vault</button>
+               <button class="btn btn-ghost" data-go="create">Create new vault</button>`
+            : `<button class="btn btn-primary" data-go="create">Create My Vault</button>`}
+        </div>
+        <p class="trust">${esc(COPY.trust)}</p>
+        <p class="trust">Offline file — data stays on this device (encrypted).</p>
+      </div></section>`;
+    app.querySelector('[data-go="create"]').onclick = renderCreate;
+    const u = app.querySelector('[data-go="unlock"]');
+    if (u) u.onclick = renderUnlock;
+  }
+
+  function renderCreate() {
+    app.innerHTML = `
+      <section class="auth"><form class="panel" id="f">
+        <div class="brand"><div class="logo">🔒</div>${esc(COPY.brand)}</div>
+        <h1>Create your vault</h1>
+        <p class="small">Your Master Password never leaves this device.</p>
+        <div class="field"><label>Master Password</label>
+          <input id="mp" type="password" required minlength="8" autocomplete="new-password" />
+          <div class="strength" data-score="0" id="st"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="field"><label>Confirm</label>
+          <input id="mp2" type="password" required minlength="8" autocomplete="new-password" />
+        </div>
+        <p class="err" id="err" hidden></p>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Create My Vault</button>
+          <button class="btn btn-ghost" type="button" id="back">Back</button>
+        </div>
+        <p class="trust">${esc(COPY.trust)}</p>
+      </form></section>`;
+    const mp = app.querySelector('#mp');
+    const st = app.querySelector('#st');
+    mp.oninput = () => { st.dataset.score = String(scorePassword(mp.value)); };
+    app.querySelector('#back').onclick = boot;
+    app.querySelector('#f').onsubmit = async (e) => {
+      e.preventDefault();
+      const err = app.querySelector('#err');
+      err.hidden = true;
+      if (mp.value !== app.querySelector('#mp2').value) { err.hidden = false; err.textContent = 'Passwords do not match.'; return; }
+      try {
+        await createVault(mp.value);
+        toast('Vault created');
+        renderApp();
+      } catch (ex) {
+        err.hidden = false; err.textContent = ex.message || 'Could not create vault.';
+      }
+    };
+  }
+
+  function renderUnlock() {
+    app.innerHTML = `
+      <section class="auth"><form class="panel" id="f">
+        <div class="brand"><div class="logo">🔒</div>${esc(COPY.brand)}</div>
+        <h1>${esc(COPY.headline)}</h1>
+        <p class="muted">Your Digital Memory is locked.</p>
+        <p class="small">Enter your Master Password to continue.</p>
+        <div class="field"><label>Master Password</label>
+          <input id="mp" type="password" required autocomplete="current-password" autofocus />
+        </div>
+        <p class="err" id="err" hidden></p>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Unlock</button>
+          <button class="btn btn-ghost" type="button" id="back">Back</button>
+        </div>
+        <p class="trust">${esc(COPY.trust)}</p>
+      </form></section>`;
+    app.querySelector('#back').onclick = boot;
+    app.querySelector('#f').onsubmit = async (e) => {
+      e.preventDefault();
+      const err = app.querySelector('#err');
+      err.hidden = true;
+      try {
+        await unlockVault(app.querySelector('#mp').value);
+        renderApp();
+      } catch {
+        err.hidden = false; err.textContent = COPY.unlockFailed;
+      }
+    };
+  }
+
+  function renderApp() {
+    if (!session.unlocked) return renderUnlock();
+    const items = filteredItems();
+    const selected = (session.vault.items || []).find((i) => i.id === selectedId) || null;
+    const collections = session.vault.collections || [];
+
+    app.innerHTML = `
+      <div class="shell">
+        ${sidebarOpen ? '<div class="backdrop" id="bd"></div>' : ''}
+        <aside class="sidebar ${sidebarOpen ? 'open' : ''}">
+          <div class="brand" style="padding:8px 10px"><div class="logo">🛡</div>${esc(COPY.brand)}</div>
+          <button class="nav ${view==='dashboard'?'active':''}" data-nav="dashboard">✨ Dashboard</button>
+          <button class="nav ${view==='list'&&!query.favoritesOnly&&!query.type&&!query.collectionId?'active':''}" data-nav="all">📁 All items</button>
+          <button class="nav ${query.favoritesOnly?'active':''}" data-nav="fav">★ Favorites</button>
+          <div class="nav-label">Collections</div>
+          ${collections.map((c) => `<button class="nav ${query.collectionId===c.id?'active':''}" data-col="${esc(c.id)}">📂 ${esc(c.name)}</button>`).join('')}
+          <button class="nav" data-nav="newcol">＋ New collection</button>
+          <div class="nav-label">Types</div>
+          ${TYPES.map((t) => `<button class="nav ${query.type===t.id?'active':''}" data-type="${t.id}">${t.icon} ${esc(t.label)}</button>`).join('')}
+          <div class="foot">
+            <button class="nav" data-nav="gen">🎲 Generator</button>
+            <button class="nav" data-nav="settings">⚙️ Settings</button>
+            <button class="nav" data-nav="lock">🔒 Lock</button>
+          </div>
+        </aside>
+        <section class="main">
+          <header class="top">
+            <button class="btn btn-icon menu-btn" id="menu" aria-label="Menu">☰</button>
+            <label class="search">🔎 <input id="q" type="search" placeholder="Search your Digital Memory…" value="${esc(query.q)}" /></label>
+            <button class="btn btn-primary" id="new">＋ New</button>
+          </header>
+          <div class="content ${showDetail ? 'show-detail' : ''}">
+            ${view === 'dashboard' ? renderDashboard() : `
+              <div class="list">
+                ${items.length ? items.map((it) => {
+                  const t = typeById[it.type] || typeById.custom;
+                  return `<button class="item ${it.id===selectedId?'active':''}" data-id="${esc(it.id)}">
+                    <span class="item-ico">${t.icon}</span>
+                    <span><div class="item-title">${esc(it.title)}${it.favorite?' ★':''}</div>
+                    <div class="item-meta">${esc(t.label)}</div></span>
+                  </button>`;
+                }).join('') : '<div class="empty">No items yet. Tap New to add one.</div>'}
+              </div>
+              <div class="detail">${selected ? renderDetail(selected) : '<div class="empty">Select an item.</div>'}</div>
+            `}
+          </div>
+        </section>
+      </div>`;
+
+    bindApp();
+  }
+
+  function renderDashboard() {
+    const all = session.vault.items || [];
+    const fav = all.filter((i) => i.favorite);
+    const recent = [...all].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 6);
+    return `<div class="detail" style="grid-column:1/-1">
+      <h2 style="margin:0 0 4px">${esc(COPY.headline)}</h2>
+      <p class="small">${esc(COPY.support)}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0">
+        <div class="panel" style="padding:16px;width:auto"><div class="small">Items</div><strong style="font-size:1.4rem">${all.length}</strong></div>
+        <div class="panel" style="padding:16px;width:auto"><div class="small">Favorites</div><strong style="font-size:1.4rem">${fav.length}</strong></div>
+        <div class="panel" style="padding:16px;width:auto"><div class="small">Storage</div><strong style="font-size:1rem">This device</strong></div>
+      </div>
+      <h3>Recent</h3>
+      ${recent.map((it) => {
+        const t = typeById[it.type] || typeById.custom;
+        return `<button class="item" data-id="${esc(it.id)}"><span class="item-ico">${t.icon}</span><span><div class="item-title">${esc(it.title)}</div><div class="item-meta">${esc(t.label)}</div></span></button>`;
+      }).join('') || '<p class="empty">Nothing yet.</p>'}
+    </div>`;
+  }
+
+  function renderDetail(item) {
+    const t = typeById[item.type] || typeById.custom;
+    return `
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <div>
+          <span class="chip">${t.icon} ${esc(t.label)}</span>
+          <h2 style="margin:8px 0 4px">${esc(item.title)}</h2>
+          <p class="muted" style="margin:0">${esc(item.description || '')}</p>
+        </div>
+        <div class="row">
+          <button class="btn btn-ghost menu-btn" id="backList">Back</button>
+          <button class="btn btn-ghost" id="edit">Edit</button>
+          <button class="btn btn-ghost" id="fav">${item.favorite ? 'Unfavorite' : 'Favorite'}</button>
+          <button class="btn btn-danger" id="del">Delete</button>
+        </div>
+      </div>
+      ${(t.fields || []).map((f) => {
+        const val = (item.fields && item.fields[f.name]) || '';
+        if (!val) return '';
+        const secret = f.type === 'password';
+        return `<div class="field"><label>${esc(f.label)}</label>
+          <div class="row">
+            <input class="grow" type="${secret?'password':'text'}" value="${esc(val)}" readonly data-reveal />
+            <button class="btn btn-ghost" data-copy="${esc(val)}">Copy</button>
+          </div></div>`;
+      }).join('')}
+      <p class="small" style="margin-top:16px">Updated ${esc(item.updatedAt || '')}</p>`;
+  }
+
+  function bindApp() {
+    const touch = () => { session.lastActivity = Date.now(); };
+    app.onclick = touch;
+    app.onkeydown = touch;
+
+    const bd = app.querySelector('#bd');
+    if (bd) bd.onclick = () => { sidebarOpen = false; renderApp(); };
+    const menu = app.querySelector('#menu');
+    if (menu) menu.onclick = () => { sidebarOpen = !sidebarOpen; renderApp(); };
+
+    const q = app.querySelector('#q');
+    if (q) q.oninput = () => { query.q = q.value; view = 'list'; renderApp(); qFocus(); };
+    function qFocus() {
+      const el = app.querySelector('#q');
+      if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; }
+    }
+
+    app.querySelectorAll('[data-nav]').forEach((btn) => {
+      btn.onclick = async () => {
+        const n = btn.dataset.nav;
+        sidebarOpen = false;
+        if (n === 'lock') { lockVault(); renderUnlock(); return; }
+        if (n === 'dashboard') { view = 'dashboard'; query = { q: '', favoritesOnly: false, type: '', collectionId: '' }; renderApp(); return; }
+        if (n === 'all') { view = 'list'; query = { q: query.q, favoritesOnly: false, type: '', collectionId: '' }; renderApp(); return; }
+        if (n === 'fav') { view = 'list'; query = { q: query.q, favoritesOnly: true, type: '', collectionId: '' }; renderApp(); return; }
+        if (n === 'gen') { openGenerator(); return; }
+        if (n === 'settings') { openSettings(); return; }
+        if (n === 'newcol') {
+          const name = prompt('Collection name');
+          if (!name || !name.trim()) return;
+          session.vault.collections.push({ id: id('col'), name: name.trim(), createdAt: nowIso() });
+          await persist(); toast('Collection created'); renderApp();
+        }
+      };
+    });
+
+    app.querySelectorAll('[data-col]').forEach((btn) => {
+      btn.onclick = () => {
+        view = 'list'; query = { q: query.q, favoritesOnly: false, type: '', collectionId: btn.dataset.col };
+        sidebarOpen = false; renderApp();
+      };
+    });
+    app.querySelectorAll('[data-type]').forEach((btn) => {
+      btn.onclick = () => {
+        view = 'list'; query = { q: query.q, favoritesOnly: false, type: btn.dataset.type, collectionId: '' };
+        sidebarOpen = false; renderApp();
+      };
+    });
+    app.querySelectorAll('[data-id]').forEach((btn) => {
+      btn.onclick = () => { selectedId = btn.dataset.id; showDetail = true; view = 'list'; renderApp(); };
+    });
+
+    const newBtn = app.querySelector('#new');
+    if (newBtn) newBtn.onclick = () => openEditor(null);
+
+    const backList = app.querySelector('#backList');
+    if (backList) backList.onclick = () => { showDetail = false; renderApp(); };
+
+    const edit = app.querySelector('#edit');
+    if (edit) edit.onclick = () => {
+      const item = session.vault.items.find((i) => i.id === selectedId);
+      openEditor(item);
+    };
+    const fav = app.querySelector('#fav');
+    if (fav) fav.onclick = async () => {
+      const item = session.vault.items.find((i) => i.id === selectedId);
+      if (!item) return;
+      item.favorite = !item.favorite; item.updatedAt = nowIso();
+      await persist(); renderApp();
+    };
+    const del = app.querySelector('#del');
+    if (del) del.onclick = async () => {
+      if (!confirm('Delete this item?')) return;
+      session.vault.items = session.vault.items.filter((i) => i.id !== selectedId);
+      selectedId = null; showDetail = false;
+      await persist(); toast('Deleted'); renderApp();
+    };
+    app.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.onclick = () => copyText(btn.dataset.copy);
+    });
+    app.querySelectorAll('input[data-reveal][type=password]').forEach((input) => {
+      input.ondblclick = () => { input.type = input.type === 'password' ? 'text' : 'password'; };
+    });
+  }
+
+  function openEditor(item) {
+    const isEdit = Boolean(item);
+    const typeId = item ? item.type : 'password';
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = `
+      <form class="modal" id="ef">
+        <h2 style="margin-top:0">${isEdit ? 'Edit item' : 'New item'}</h2>
+        <div class="field"><label>Type</label>
+          <select id="type" ${isEdit ? 'disabled' : ''}>
+            ${TYPES.map((t) => `<option value="${t.id}" ${t.id===typeId?'selected':''}>${esc(t.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Title</label><input id="title" required value="${esc(item && item.title || '')}" /></div>
+        <div class="field"><label>Description</label><input id="desc" value="${esc(item && item.description || '')}" /></div>
+        <div class="field"><label>Tags (comma)</label><input id="tags" value="${esc(((item && item.tags) || []).join(', '))}" /></div>
+        <div class="field"><label>Collections</label>
+          <select id="cols" multiple size="3">
+            ${(session.vault.collections || []).map((c) =>
+              `<option value="${esc(c.id)}" ${((item && item.collectionIds) || []).includes(c.id) ? 'selected' : ''}>${esc(c.name)}</option>`
+            ).join('')}
+          </select>
+        </div>
+        <div class="field"><label><input type="checkbox" id="favorite" ${item && item.favorite ? 'checked' : ''}/> Favorite</label></div>
+        <div id="fields"></div>
+        <div class="row" style="justify-content:flex-end;margin-top:12px">
+          <button type="button" class="btn btn-ghost" id="cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? 'Save' : 'Create'}</button>
+        </div>
+      </form>`;
+    document.body.appendChild(bg);
+
+    function paintFields(tid, values) {
+      const def = typeById[tid] || typeById.custom;
+      const root = bg.querySelector('#fields');
+      root.innerHTML = def.fields.map((f) => {
+        const val = (values && values[f.name]) || '';
+        if (f.type === 'textarea') {
+          return `<div class="field"><label>${esc(f.label)}</label><textarea id="f-${f.name}">${esc(val)}</textarea></div>`;
+        }
+        const gen = f.type === 'password' && f.name === 'password'
+          ? `<button type="button" class="btn btn-ghost" data-gen="${f.name}">Generate</button>` : '';
+        return `<div class="field"><label>${esc(f.label)}</label><div class="row">
+          <input class="grow" id="f-${f.name}" type="${f.type==='password'?'password':f.type==='email'?'email':f.type==='url'?'url':'text'}" value="${esc(val)}" />
+          ${gen}</div></div>`;
+      }).join('');
+      root.querySelectorAll('[data-gen]').forEach((b) => {
+        b.onclick = () => { bg.querySelector('#f-' + b.dataset.gen).value = genPassword(20); };
+      });
+    }
+
+    paintFields(typeId, item && item.fields);
+    bg.querySelector('#type').onchange = (e) => paintFields(e.target.value, {});
+    bg.querySelector('#cancel').onclick = () => bg.remove();
+    bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+
+    bg.querySelector('#ef').onsubmit = async (e) => {
+      e.preventDefault();
+      const tid = bg.querySelector('#type').value;
+      const def = typeById[tid];
+      const fields = {};
+      def.fields.forEach((f) => {
+        const el = bg.querySelector('#f-' + f.name);
+        fields[f.name] = el ? el.value : '';
+      });
+      const colSelect = bg.querySelector('#cols');
+      const collectionIds = [...colSelect.selectedOptions].map((o) => o.value);
+      const tags = bg.querySelector('#tags').value.split(',').map((t) => t.trim()).filter(Boolean);
+      const ts = nowIso();
+      if (isEdit) {
+        Object.assign(item, {
+          title: bg.querySelector('#title').value.trim(),
+          description: bg.querySelector('#desc').value.trim(),
+          tags, collectionIds, fields,
+          favorite: bg.querySelector('#favorite').checked,
+          updatedAt: ts,
+        });
+      } else {
+        const created = {
+          id: id('item'), type: tid,
+          title: bg.querySelector('#title').value.trim() || 'Untitled',
+          description: bg.querySelector('#desc').value.trim(),
+          tags, collectionIds, fields,
+          favorite: bg.querySelector('#favorite').checked,
+          createdAt: ts, updatedAt: ts,
+        };
+        session.vault.items.push(created);
+        selectedId = created.id;
+        showDetail = true;
+        view = 'list';
+      }
+      await persist();
+      bg.remove();
+      toast(isEdit ? 'Saved' : 'Created');
+      renderApp();
+    };
+  }
+
+  function openGenerator() {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = `
+      <div class="modal">
+        <h2 style="margin-top:0">Password Generator</h2>
+        <div class="field"><label>Result</label>
+          <div class="row"><input class="grow" id="out" readonly /><button class="btn btn-ghost" id="copy">Copy</button></div>
+        </div>
+        <div class="field"><label>Length <span id="lv">20</span></label>
+          <input id="len" type="range" min="8" max="64" value="20" />
+        </div>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn btn-ghost" id="close">Close</button>
+          <button class="btn btn-primary" id="regen">Regenerate</button>
+        </div>
+      </div>`;
+    document.body.appendChild(bg);
+    const out = bg.querySelector('#out');
+    const regen = () => { out.value = genPassword(Number(bg.querySelector('#len').value)); };
+    bg.querySelector('#len').oninput = (e) => { bg.querySelector('#lv').textContent = e.target.value; regen(); };
+    bg.querySelector('#regen').onclick = regen;
+    bg.querySelector('#copy').onclick = () => copyText(out.value);
+    bg.querySelector('#close').onclick = () => bg.remove();
+    bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+    regen();
+  }
+
+  function openSettings() {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = `
+      <div class="modal">
+        <h2 style="margin-top:0">Settings</h2>
+        <p class="small">${esc(COPY.trust)}</p>
+        <div class="field"><label>Theme</label>
+          <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+        </div>
+        <div class="field"><label>Auto-lock (minutes, 0 = off)</label><input id="al" type="number" min="0" max="240" /></div>
+        <div class="field"><label>Clipboard clear (seconds, 0 = off)</label><input id="cc" type="number" min="0" max="300" /></div>
+        <div class="row" style="margin:12px 0">
+          <button class="btn btn-ghost" id="exp">Export encrypted</button>
+          <button class="btn btn-ghost" id="imp">Import encrypted</button>
+        </div>
+        <input type="file" id="file" accept="application/json,.json,.enc" hidden />
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn btn-danger" id="lock">Lock</button>
+          <button class="btn btn-primary" id="save">Save</button>
+          <button class="btn btn-ghost" id="close">Close</button>
+        </div>
+      </div>`;
+    document.body.appendChild(bg);
+    bg.querySelector('#theme').value = settings.theme || 'system';
+    bg.querySelector('#al').value = settings.autoLockMinutes ?? 5;
+    bg.querySelector('#cc').value = settings.clipboardClearSeconds ?? 30;
+    bg.querySelector('#close').onclick = () => bg.remove();
+    bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+    bg.querySelector('#lock').onclick = () => { bg.remove(); lockVault(); renderUnlock(); };
+    bg.querySelector('#save').onclick = async () => {
+      await saveSettings({
+        theme: bg.querySelector('#theme').value,
+        autoLockMinutes: Number(bg.querySelector('#al').value) || 0,
+        clipboardClearSeconds: Number(bg.querySelector('#cc').value) || 0,
+      });
+      toast('Settings saved'); bg.remove();
+    };
+    bg.querySelector('#exp').onclick = async () => {
+      const envelope = await kvGet('vaultEnvelope');
+      const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'namb-vault-backup.enc.json';
+      a.click();
+      toast('Encrypted backup downloaded');
+    };
+    const file = bg.querySelector('#file');
+    bg.querySelector('#imp').onclick = () => file.click();
+    file.onchange = async () => {
+      try {
+        const text = await file.files[0].text();
+        const envelope = JSON.parse(text);
+        if (!envelope.kdf || !envelope.cipher) throw new Error('bad');
+        await kvSet('vaultEnvelope', envelope);
+        lockVault();
+        bg.remove();
+        toast('Import complete — unlock with that Master Password');
+        renderUnlock();
+      } catch {
+        toast('Could not import that file');
+      }
+    };
+  }
+
+  setInterval(() => {
+    if (!session.unlocked) return;
+    const mins = settings.autoLockMinutes ?? 5;
+    if (mins <= 0) return;
+    if (Date.now() - session.lastActivity >= mins * 60 * 1000) {
+      lockVault();
+      toast('Locked due to inactivity');
+      renderUnlock();
+    }
+  }, 5000);
+
+  async function boot() {
+    await loadSettings();
+    applyTheme();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (settings.theme === 'system') applyTheme();
+    });
+    if (session.unlocked) renderApp();
+    else renderWelcome(await hasVault());
+  }
+
+  boot();
+})();
+  </script>
+</body>
+</html>
